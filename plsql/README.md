@@ -12,7 +12,6 @@
 
 Phase V implements the business logic of WaterPointCare Rwanda on the eight relational tables created in Phase IV. The PL/SQL layer will support fault reporting, repair assignment, status history, spare-parts usage and operational analysis.
 
-The design below is based on the existing Phase IV table definitions and data dictionary. It does not replace or recreate the Phase IV schema.
 
 ## 2. Design Questions
 
@@ -36,10 +35,6 @@ The functions will provide reusable read-only business results:
 | `FN_GET_REPAIR_DURATION` | Calculates repair duration in days from `START_DATE` to `COMPLETION_DATE`, returning a documented result for incomplete jobs. | Calculation |
 | `FN_IS_PART_STOCK_AVAILABLE` | Validates whether the requested quantity is available for a spare part. | Validation / lookup |
 
-These operations belong in the database because the rules depend directly on shared database records and relationships. Keeping validation, stock changes and status-history rules close to the data helps prevent different applications from applying inconsistent rules. The functions will be read-only; data changes will be performed by procedures.
-
-The final scripts may refine parameter details after compilation and testing, but must retain these business responsibilities.
-
 ### 2.2 How will the code keep working if the data type or size of a column changes later?
 
 Where a PL/SQL variable represents a table column, the code will use anchored declarations such as:
@@ -60,8 +55,6 @@ Values such as fault statuses, repair statuses, team statuses, stock thresholds 
 - Read current stock, minimum stock and team status from their tables rather than assuming them.
 - Avoid hardcoding generated identity values or assuming specific demo record IDs.
 - Validate requested status values against the allowed values used by the existing schema.
-
-If a rule becomes configurable, it should be stored in a configuration table rather than copied into several program units. No configuration table is assumed to exist in the current Phase IV schema.
 
 ### 2.4 Which Oracle errors can each subprogram raise, and how will they become understandable messages?
 
@@ -144,22 +137,7 @@ Testing will cover:
 
 Test scripts and recorded expected/actual results will be stored under `tests/phase5/`. Screenshots showing the project PDB will be stored under `screenshots/`.
 
-## 6. Phase V File Organization
 
-The Phase V deliverables will be organized as follows:
-
-```text
-plsql/
-├── README.md
-├── procedures/
-├── functions/
-├── packages/
-└── analytics/
-
-tests/
-└── phase5/
-
-screenshots/
 ```
 
 
