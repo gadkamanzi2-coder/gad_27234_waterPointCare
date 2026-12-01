@@ -63,16 +63,11 @@ BEGIN
     END IF;
 
     -- 3. Confirm that the water point exists.
-    BEGIN
-        SELECT WATER_POINT_ID
-          INTO V_EXISTING_WATER_POINT
-          FROM WATER_POINTS
-         WHERE WATER_POINT_ID = TRIM(P_WATER_POINT_ID);
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            RAISE_APPLICATION_ERROR(-20006,
-                'Cannot register fault: water point ID does not exist.');
-    END;
+    -- NO_DATA_FOUND is handled by the procedure-level exception section.
+    SELECT WATER_POINT_ID
+      INTO V_EXISTING_WATER_POINT
+      FROM WATER_POINTS
+     WHERE WATER_POINT_ID = TRIM(P_WATER_POINT_ID);
 
     -- 4. Insert the new fault report and return its generated ID.
     INSERT INTO FAULT_REPORTS (
@@ -103,6 +98,10 @@ BEGIN
     );
 
 EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(-20006,
+            'Cannot register fault: water point ID does not exist.');
+
     WHEN DUP_VAL_ON_INDEX THEN
         RAISE_APPLICATION_ERROR(-20007,
             'Fault report could not be registered because a unique value already exists.');
