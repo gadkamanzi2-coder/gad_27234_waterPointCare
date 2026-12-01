@@ -162,13 +162,11 @@ tests/
 screenshots/
 ```
 
-Each SQL script will begin with a header containing the student name, student ID, group, project name, script name and purpose. Scripts will be numbered in execution order. The scripts will be compiled and tested in `B_27234_GAD_WATERPOINTCARE_DB` as `GAD_ADMIN`.
+
 
 ---
 
-## 7. Implemented Phase V Objects
 
-The following implementation files have been committed to the repository. They are prepared for execution and validation in Oracle SQL Developer; their compilation status and runtime test outcomes must be recorded after execution.
 
 ### 7.1 Stored procedures
 
@@ -195,22 +193,3 @@ The following implementation files have been committed to the repository. They a
 - Private helper: `F_PART_STATUS`.
 - `PR_REFRESH_PART_AVAILABILITY` uses an explicit cursor, `BULK COLLECT` with a batch limit, and `FORALL` to update inventory availability in batches.
 
-### 7.4 Analytics
-
-Four analytic queries are in `plsql/analytics/`: water-point fault ranking, repeated-fault interval analysis using `LAG`, cumulative repair costs, and maintenance-team completion ranking.
-
-### 7.5 Execution and verification order
-
-1. Run the four procedure scripts in `plsql/procedures/` in numerical order.
-2. Run the four function scripts in `plsql/functions/` in numerical order.
-3. Run the package specification, then package body in `plsql/packages/`.
-4. Run `plsql/15_VERIFY_PHASE5_COMPILATION.sql`.
-5. Run `tests/phase5/02_test_all_phase5_objects.sql`.
-6. Run `tests/phase5/04_test_invalid_inputs.sql`.
-7. Run `tests/phase5/05_test_transaction_control.sql`.
-8. Run each query in `plsql/analytics/`.
-9. Complete `tests/phase5/03_PHASE5_TEST_RESULTS_TEMPLATE.md` with observed results.
-
-The integrated test uses a savepoint and rolls back its demonstration DML. Do not commit the test data. The test result template is intentionally marked NOT RUN until the scripts have actually been executed in the project PDB.
-
-**Validation status:** GitHub source files have been committed. Successful Oracle compilation and execution are not yet confirmed. Add genuine SQL Developer screenshots showing `B_27234_GAD_WATERPOINTCARE_DB` under `screenshots/` after testing.
