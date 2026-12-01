@@ -206,8 +206,9 @@ Four analytic queries are in `plsql/analytics/`: water-point fault ranking, repe
 3. Run the package specification, then package body in `plsql/packages/`.
 4. Run `plsql/15_VERIFY_PHASE5_COMPILATION.sql`.
 5. Run `tests/phase5/02_test_all_phase5_objects.sql`.
-6. Run each query in `plsql/analytics/`.
-7. Complete `tests/phase5/03_PHASE5_TEST_RESULTS_TEMPLATE.md` with observed results.
+6. Run `tests/phase5/04_test_invalid_inputs.sql`.
+7. Run each query in `plsql/analytics/`.
+8. Complete `tests/phase5/03_PHASE5_TEST_RESULTS_TEMPLATE.md` with observed results.
 
 The integrated test uses a savepoint and rolls back its demonstration DML. Do not commit the test data. The test result template is intentionally marked NOT RUN until the scripts have actually been executed in the project PDB.
 
