@@ -166,4 +166,49 @@ Each SQL script will begin with a header containing the student name, student ID
 
 ---
 
-**Implementation note:** This README is the Phase V design plan. The PL/SQL objects and analytics queries will be added, compiled and tested in the following steps.
+## 7. Implemented Phase V Objects
+
+The following implementation files have been committed to the repository. They are prepared for execution and validation in Oracle SQL Developer; their compilation status and runtime test outcomes must be recorded after execution.
+
+### 7.1 Stored procedures
+
+| Execution order | Object | Purpose |
+|---|---|---|
+| 1 | `PR_REGISTER_FAULT` | Validate and register a fault report; return its generated ID using OUT. |
+| 2 | `PR_ASSIGN_REPAIR_JOB` | Assign a fault to an active team, create a repair job and write status history. |
+| 3 | `PR_UPDATE_FAULT_STATUS` | Apply an allowed fault-status transition and return the audit ID; uses IN OUT. |
+| 4 | `PR_RECORD_PART_USAGE` | Insert part usage and decrement stock atomically with a savepoint. |
+
+### 7.2 Standalone functions
+
+| Execution order | Object | Purpose |
+|---|---|---|
+| 5 | `FN_WATER_POINT_EXISTS` | Lookup / validation; returns 1 or 0. |
+| 6 | `FN_GET_FAULT_AGE_DAYS` | Calculates elapsed days for a fault. |
+| 7 | `FN_GET_REPAIR_DURATION` | Calculates completed repair duration; NULL for incomplete repairs. |
+| 8 | `FN_IS_PART_STOCK_AVAILABLE` | Validates requested quantity against current available stock. |
+
+### 7.3 Package
+
+- `PKG_WATERPOINT_OPERATIONS` specification and body are in `plsql/packages/`.
+- Public routines: `PR_REFRESH_PART_AVAILABILITY` and `FN_ACTIVE_TEAM_COUNT`.
+- Private helper: `F_PART_STATUS`.
+- `PR_REFRESH_PART_AVAILABILITY` uses an explicit cursor, `BULK COLLECT` with a batch limit, and `FORALL` to update inventory availability in batches.
+
+### 7.4 Analytics
+
+Four analytic queries are in `plsql/analytics/`: water-point fault ranking, repeated-fault interval analysis using `LAG`, cumulative repair costs, and maintenance-team completion ranking.
+
+### 7.5 Execution and verification order
+
+1. Run the four procedure scripts in `plsql/procedures/` in numerical order.
+2. Run the four function scripts in `plsql/functions/` in numerical order.
+3. Run the package specification, then package body in `plsql/packages/`.
+4. Run `plsql/15_VERIFY_PHASE5_COMPILATION.sql`.
+5. Run `tests/phase5/02_test_all_phase5_objects.sql`.
+6. Run each query in `plsql/analytics/`.
+7. Complete `tests/phase5/03_PHASE5_TEST_RESULTS_TEMPLATE.md` with observed results.
+
+The integrated test uses a savepoint and rolls back its demonstration DML. Do not commit the test data. The test result template is intentionally marked NOT RUN until the scripts have actually been executed in the project PDB.
+
+**Validation status:** GitHub source files have been committed. Successful Oracle compilation and execution are not yet confirmed. Add genuine SQL Developer screenshots showing `B_27234_GAD_WATERPOINTCARE_DB` under `screenshots/` after testing.
