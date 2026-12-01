@@ -78,6 +78,11 @@ EXCEPTION
     WHEN VALUE_ERROR THEN
         RAISE_APPLICATION_ERROR(-20037,'A supplied value is invalid or exceeds its column size.');
     WHEN OTHERS THEN
-        RAISE_APPLICATION_ERROR(-20038,'PR_UPDATE_FAULT_STATUS failed: ' || SQLERRM);
+        IF SQLCODE BETWEEN -20999 AND -20000 THEN
+            RAISE;
+        ELSE
+            RAISE_APPLICATION_ERROR(-20038,
+                'PR_UPDATE_FAULT_STATUS failed: ' || SQLERRM);
+        END IF;
 END PR_UPDATE_FAULT_STATUS;
 /
