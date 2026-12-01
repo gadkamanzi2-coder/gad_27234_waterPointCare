@@ -111,8 +111,11 @@ EXCEPTION
             'Invalid value or value length. Check the supplied input.');
 
     WHEN OTHERS THEN
-        -- Preserve the original Oracle error details for diagnosis.
-        RAISE_APPLICATION_ERROR(-20009,
-            'PR_REGISTER_FAULT failed: ' || SQLERRM);
+        IF SQLCODE BETWEEN -20999 AND -20000 THEN
+            RAISE;
+        ELSE
+            RAISE_APPLICATION_ERROR(-20009,
+                'PR_REGISTER_FAULT failed: ' || SQLERRM);
+        END IF;
 END PR_REGISTER_FAULT;
 /
