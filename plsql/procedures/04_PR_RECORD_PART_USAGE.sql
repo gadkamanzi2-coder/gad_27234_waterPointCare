@@ -1,0 +1,88 @@
+/*
+Student Name : Gad Kamanzi
+Student ID   : 27234
+Group        : B
+Project      : WaterPointCare Rwanda
+Course       : INSY 8311 - Database Development with PL/SQL
+Script       : 04_PR_RECORD_PART_USAGE.sql
+Purpose      : Record spare-part consumption and decrement stock as
+               one atomic unit. Rolls back to its savepoint on error.
+*/
+CREATE OR REPLACE PROCEDURE PR_RECORD_PART_USAGE (
+    P_REPAIR_JOB_ID IN REPAIR_JOBS.REPAIR_JOB_ID%TYPE,
+    P_PART_ID       IN SPARE_PARTS.PART_ID%TYPE,
+    P_QUANTITY      IN REPAIR_PART_USAGE.QUANTITY_USED%TYPE,
+    P_REMARKS       IN REPAIR_PART_USAGE.REMARKS%TYPE,
+    O_USAGE_ID      OUT REPAIR_PART_USAGE.REPAIR_PART_USAGE_ID%TYPE,
+    O_REMAINING_STOCK OUT SPARE_PARTS.QUANTITY_IN_STOCK%TYPE
+)
+IS
+    V_REPAIR_STATUS REPAIR_JOBS.REPAIR_STATUS%TYPE;
+    V_UNIT_COST SPARE_PARTS.UNIT_COST%TYPE;
+    V_STOCK SPARE_PARTS.QUANTITY_IN_STOCK%TYPE;
+BEGIN
+    SAVEPOINT SP_BEFORE_PART_USAGE;
+
+    IF P_REPAIR_JOB_ID IS NULL OR P_PART_ID IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20041,'Repair job ID and part ID are required.');
+    END IF;
+    IF P_QUANTITY IS NULL OR P_QUANTITY <= 0 THEN
+        RAISE_APPLICATION_ERROR(-20042,'Part quantity must be greater than zero.');
+    END IF;
+
+    SELECT REPAIR_STATUS INTO V_REPAIR_STATUS
+      FROM REPAIR_JOBS
+     WHERE REPAIR_JOB_ID = P_REPAIR_JOB_ID
+       FOR UPDATE;
+
+    IF V_REPAIR_STATUS NOT IN ('ASSIGNED','IN_PROGRESS') THEN
+        RAISE_APPLICATION_ERROR(-20043,'Parts can only be issued to ASSIGNED or IN_PROGRESS repair jobs.');
+    END IF;
+
+    SELECT UNIT_COST, QUANTITY_IN_STOCK
+      INTO V_UNIT_COST, V_STOCK
+      FROM SPARE_PARTS
+     WHERE PART_ID = P_PART_ID
+       AND PART_STATUS = 'AVAILABLE'
+       FOR UPDATE;
+
+    IF V_STOCK < P_QUANTITY THEN
+        RAISE_APPLICATION_ERROR(-20044,
+            'Insufficient stock. Available quantity: ' || V_STOCK);
+    END IF;
+
+    INSERT INTO REPAIR_PART_USAGE (
+        REPAIR_JOB_ID, PART_ID, QUANTITY_USED, UNIT_COST_AT_USE,
+        USAGE_DATE, REMARKS
+    ) VALUES (
+        P_REPAIR_JOB_ID, P_PART_ID, P_QUANTITY, V_UNIT_COST,
+        SYSDATE, TRIM(P_REMARKS)
+    )
+    RETURNING REPAIR_PART_USAGE_ID INTO O_USAGE_ID;
+
+    UPDATE SPARE_PARTS
+       SET QUANTITY_IN_STOCK = QUANTITY_IN_STOCK - P_QUANTITY,
+           PART_STATUS = CASE
+               WHEN QUANTITY_IN_STOCK - P_QUANTITY = 0 THEN 'UNAVAILABLE'
+               ELSE 'AVAILABLE'
+           END
+     WHERE PART_ID = P_PART_ID
+    RETURNING QUANTITY_IN_STOCK INTO O_REMAINING_STOCK;
+
+    DBMS_OUTPUT.PUT_LINE('Part usage recorded. Usage ID = ' || O_USAGE_ID ||
+                         '; remaining stock = ' || O_REMAINING_STOCK);
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        ROLLBACK TO SP_BEFORE_PART_USAGE;
+        RAISE_APPLICATION_ERROR(-20045,'Repair job or available spare part was not found.');
+    WHEN DUP_VAL_ON_INDEX THEN
+        ROLLBACK TO SP_BEFORE_PART_USAGE;
+        RAISE_APPLICATION_ERROR(-20046,'This part has already been recorded for the selected repair job.');
+    WHEN VALUE_ERROR THEN
+        ROLLBACK TO SP_BEFORE_PART_USAGE;
+        RAISE_APPLICATION_ERROR(-20047,'A supplied value is invalid or exceeds its column size.');
+    WHEN OTHERS THEN
+        ROLLBACK TO SP_BEFORE_PART_USAGE;
+        RAISE_APPLICATION_ERROR(-20048,'PR_RECORD_PART_USAGE failed: ' || SQLERRM);
+END PR_RECORD_PART_USAGE;
+/
