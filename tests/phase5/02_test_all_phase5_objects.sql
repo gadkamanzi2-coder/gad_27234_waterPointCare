@@ -86,7 +86,17 @@ BEGIN
     IF V_DURATION IS NOT NULL THEN
         RAISE_APPLICATION_ERROR(-20903,'Incomplete repair should return NULL duration.');
     END IF;
-    DBMS_OUTPUT.PUT_LINE('PASS: FN_GET_REPAIR_DURATION for incomplete job');
+
+    UPDATE REPAIR_JOBS
+       SET START_DATE = TRUNC(SYSDATE) - 2,
+           COMPLETION_DATE = TRUNC(SYSDATE) - 1
+     WHERE REPAIR_JOB_ID = V_REPAIR_ID;
+
+    V_DURATION := FN_GET_REPAIR_DURATION(V_REPAIR_ID);
+    IF V_DURATION <> 1 THEN
+        RAISE_APPLICATION_ERROR(-20906,'Completed repair duration calculation failed.');
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('PASS: FN_GET_REPAIR_DURATION for incomplete and completed jobs');
 
     -- Function 4: enough stock is available for one unit.
     IF FN_IS_PART_STOCK_AVAILABLE(V_PART_ID,1) <> 1 THEN
@@ -104,6 +114,22 @@ BEGIN
         V_STOCK_LEFT
     );
     DBMS_OUTPUT.PUT_LINE('PASS: PR_RECORD_PART_USAGE, usage ID=' || V_USAGE_ID);
+
+    -- Duplicate usage for the same job/part must be rejected.
+    BEGIN
+        PR_RECORD_PART_USAGE(
+            V_REPAIR_ID, V_PART_ID, 1, 'Duplicate usage must fail',
+            V_USAGE_ID, V_STOCK_LEFT
+        );
+        RAISE_APPLICATION_ERROR(-20907,'Duplicate part usage was accepted.');
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF SQLCODE = -20046 THEN
+                DBMS_OUTPUT.PUT_LINE('PASS: duplicate part usage rejected.');
+            ELSE
+                RAISE;
+            END IF;
+    END;
 
     -- Procedure 4: change fault from ASSIGNED to IN_PROGRESS and audit it.
     PR_UPDATE_FAULT_STATUS(
@@ -137,7 +163,12 @@ END;
 PROMPT === Invalid-input checks ===
 DECLARE
     V_ID FAULT_REPORTS.FAULT_REPORT_ID%TYPE;
+    V_PART_ID SPARE_PARTS.PART_ID%TYPE;
 BEGIN
+    SELECT PART_ID INTO V_PART_ID
+      FROM (SELECT PART_ID FROM SPARE_PARTS ORDER BY PART_ID)
+     WHERE ROWNUM = 1;
+
     BEGIN
         PR_REGISTER_FAULT(
             'PHASE5-INVALID-WATERPOINT',
@@ -159,7 +190,7 @@ BEGIN
     END;
 
     BEGIN
-        IF FN_IS_PART_STOCK_AVAILABLE(1,0) = 0 THEN
+        IF FN_IS_PART_STOCK_AVAILABLE(V_PART_ID,0) = 0 THEN
             NULL;
         END IF;
         RAISE_APPLICATION_ERROR(-20912,'Expected zero quantity rejection.');
