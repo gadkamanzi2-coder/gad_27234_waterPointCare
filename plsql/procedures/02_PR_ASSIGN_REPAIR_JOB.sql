@@ -87,6 +87,11 @@ EXCEPTION
     WHEN VALUE_ERROR THEN
         RAISE_APPLICATION_ERROR(-20029,'A supplied value is invalid or exceeds its column size.');
     WHEN OTHERS THEN
-        RAISE_APPLICATION_ERROR(-20030,'PR_ASSIGN_REPAIR_JOB failed: ' || SQLERRM);
+        IF SQLCODE BETWEEN -20999 AND -20000 THEN
+            RAISE;
+        ELSE
+            RAISE_APPLICATION_ERROR(-20030,
+                'PR_ASSIGN_REPAIR_JOB failed: ' || SQLERRM);
+        END IF;
 END PR_ASSIGN_REPAIR_JOB;
 /
