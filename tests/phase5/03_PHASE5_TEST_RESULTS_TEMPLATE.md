@@ -51,4 +51,8 @@
 
 The integrated test creates a fault, repair job, part usage and status audit entry, then rolls back to its savepoint. Verify that the inserted test rows are absent and the original stock quantity is restored.
 
+| Script | Expected result | Actual result | Status |
+|---|---|---|---|
+| `05_test_transaction_control.sql` | SAVEPOINT rollback restores stock; COMMIT completes without net data change; full ROLLBACK restores stock | Pending | NOT RUN |
+
 **Evidence screenshots:** Add screenshots to the repository's `Screenshoots/` directory after execution. Each screenshot should show the project PDB name and the relevant SQL Developer output.
