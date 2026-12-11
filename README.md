@@ -58,6 +58,5 @@ Database constraints, relationships, indexes, views, PL/SQL objects, audit contr
 
 ## Running environment
 
-The application was developed and tested in a local Oracle environment using APEX and ORDS. Local access was through `http://localhost:8080/ords/`; this is a development address, not a public production deployment.
+The application was developed and tested in a local Oracle environment using APEX and ORDS. Local access was through `http://localhost:8080/ords/`; this is a development address
 
-**Security:** Do not commit database passwords, private keys, or other credentials. Configure local database accounts and file paths securely before running setup scripts.
