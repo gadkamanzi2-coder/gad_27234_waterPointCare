@@ -32,7 +32,6 @@ The project uses the Water For People Rwanda 2021 dataset from the Water Point D
 
 Database constraints, relationships, indexes, views, PL/SQL objects, audit controls, and application pages were tested during development. The APEX dashboard reports water-point, assessment, fault, and repair-job totals. The Holidays page was populated with 18 planned 2027 calendar entries and verified in the application.
 
-> **Data note:** The source dataset is historical and based on sampled programme districts. It should not be treated as a complete, current national inventory of all water points in Rwanda. The 2027 holiday entries are planning records and should be checked against official announcements before operational use.
 
 ## Repository structure
 
